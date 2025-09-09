@@ -1,7 +1,6 @@
 const allRoles = {
   user: [],
-  admin: [
-  ],
+  admin: ['isVerified'],
 };
 
 const roles = Object.keys(allRoles);

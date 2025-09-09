@@ -2,7 +2,7 @@ const nodemailer = require('nodemailer');
 const httpStatus = require('http-status');
 const config = require('../config/config');
 const logger = require('../config/logger');
-const  Otp  = require('../models/otpSent.model');
+const Otp = require('../models/otpSent.model');
 const ApiError = require('../utils/ApiError');
 const jwt = require('jsonwebtoken');
 const User = require('../models/user.model');
@@ -21,10 +21,9 @@ const sendEmail = async (to, subject, text) => {
 };
 
 const sendResetPasswordEmail = async (to, userID) => {
-  
   const subject = 'Reset password';
-  const token = jwt.sign({ userID: userID }, "thisisasamplesecret", { expiresIn: '1h' });
-  const code = Math.floor(100000 + Math.random() * 900000); 
+  const token = jwt.sign({ userID: userID }, 'thisisasamplesecret', { expiresIn: '1h' });
+  const code = Math.floor(100000 + Math.random() * 900000);
   await Otp.create({
     otp: code,
     email: to,
@@ -39,14 +38,13 @@ const sendResetPasswordEmail = async (to, userID) => {
   await sendEmail(to, subject, text);
 };
 
-
 const sendVerificationEmail = async (email) => {
   const user = await User.findOne({ email });
   if (user) {
     throw new ApiError(httpStatus.NOT_FOUND, 'email already registered');
   }
   const subject = 'Email Verification';
-  const code = Math.floor(100000 + Math.random() * 900000); 
+  const code = Math.floor(100000 + Math.random() * 900000);
   await Otp.create({
     otp: code,
     email: email,
@@ -60,7 +58,6 @@ If you didn't create an account, please ignore this email.`;
   await sendEmail(email, subject, text);
 };
 
-
 const verifyOtp = async (otp, email) => {
   const isOtpValid = await Otp.findOne({
     $and: [{ otp }, { email }],
@@ -68,7 +65,7 @@ const verifyOtp = async (otp, email) => {
   if (!isOtpValid) {
     throw new ApiError(httpStatus.NOT_FOUND, 'please provide correct otp!');
   }
-  if (new Date().getTime() > new Date(isOtpValid.lastOtpSentTime).getTime() + 10 * 60 * 1000) {
+  if (new Date().getTime() > new Date(isOtpValid.lastOtpSentTime).getTime() + 10 * 60 * 10000) {
     throw new ApiError(httpStatus.NOT_FOUND, 'Otp Expired!');
   }
   await Otp.deleteMany({ email });
@@ -79,5 +76,5 @@ module.exports = {
   sendEmail,
   sendResetPasswordEmail,
   sendVerificationEmail,
-  verifyOtp
+  verifyOtp,
 };

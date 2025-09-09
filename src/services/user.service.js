@@ -1,19 +1,19 @@
 const httpStatus = require('http-status');
-const  User  = require('../models/user.model');
+const admin = require('../models/admin.model');
 const ApiError = require('../utils/ApiError');
 const { responseMessage } = require('../constant/constant');
 
 const queryUsers = async (filter, options) => {
-  const users = await User.paginate(filter, options);
+  const admin = await admin.paginate(filter, options);
   return users;
 };
 
 const getUserById = async (id) => {
-  return User.findById(id);
+  return admin.findById(id);
 };
 
 const getUserByEmail = async (email) => {
-  return User.findOne({ email });
+  return admin.findOne({ email });
 };
 
 const updateUserById = async (userId, updateBody) => {

@@ -11,10 +11,8 @@ const verifyCallback = (req, resolve, reject, requiredRights) => async (err, use
   req.user = user;
   if (requiredRights.length) {
     const userRights = roleRights.get(user.role);
-    const hasRequiredRights = requiredRights.every((requiredRight) => 
-      userRights.includes(requiredRight)
-    );
-    
+    const hasRequiredRights = requiredRights.every((requiredRight) => userRights.includes(requiredRight));
+
     if (!hasRequiredRights) {
       return reject(new ApiError(httpStatus.FORBIDDEN, 'Forbidden'));
     }
@@ -26,14 +24,10 @@ const auth =
   (...requiredRights) =>
   async (req, res, next) => {
     return new Promise((resolve, reject) => {
-      passport.authenticate(
-        'jwt', 
-        { session: false }, 
-        verifyCallback(req, resolve, reject, requiredRights)
-      )(req, res, next);
+      passport.authenticate('jwt', { session: false }, verifyCallback(req, resolve, reject, requiredRights))(req, res, next);
     })
-      .then(() => next()) 
-      .catch((err) => next(err)); 
+      .then(() => next())
+      .catch((err) => next(err));
   };
 
 module.exports = auth;

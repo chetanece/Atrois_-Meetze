@@ -2,27 +2,30 @@ const dotenv = require('dotenv');
 const path = require('path');
 const Joi = require('joi');
 
+// Load .env file
 dotenv.config({ path: path.join(__dirname, '../../.env') });
 
 const envVarsSchema = Joi.object()
   .keys({
     NODE_ENV: Joi.string().valid('production', 'development', 'test').required(),
     PORT: Joi.number().default(3000),
-    MONGODB_URL: Joi.string().required().description('Mongo DB url'),
+    MONGODB_URL: Joi.string().required().description('MongoDB connection URL'),
     JWT_SECRET: Joi.string().required().description('JWT secret key'),
-    JWT_ACCESS_EXPIRATION_MINUTES: Joi.number().default(30).description('minutes after which access tokens expire'),
-    JWT_REFRESH_EXPIRATION_DAYS: Joi.number().default(30).description('days after which refresh tokens expire'),
-    JWT_RESET_PASSWORD_EXPIRATION_MINUTES: Joi.number()
-      .default(10)
-      .description('minutes after which reset password token expires'),
-    JWT_VERIFY_EMAIL_EXPIRATION_MINUTES: Joi.number()
-      .default(10)
-      .description('minutes after which verify email token expires'),
-    SMTP_HOST: Joi.string().description('server that will send the emails'),
-    SMTP_PORT: Joi.number().description('port to connect to the email server'),
-    SMTP_USERNAME: Joi.string().description('username for email server'),
-    SMTP_PASSWORD: Joi.string().description('password for email server'),
-    EMAIL_FROM: Joi.string().description('the from field in the emails sent by the app'),
+    JWT_ACCESS_EXPIRATION_MINUTES: Joi.number().default(30),
+    JWT_REFRESH_EXPIRATION_DAYS: Joi.number().default(30),
+    JWT_RESET_PASSWORD_EXPIRATION_MINUTES: Joi.number().default(10),
+    JWT_VERIFY_EMAIL_EXPIRATION_MINUTES: Joi.number().default(10),
+    SMTP_HOST: Joi.string(),
+    SMTP_PORT: Joi.number(),
+    SMTP_USERNAME: Joi.string(),
+    SMTP_PASSWORD: Joi.string(),
+    EMAIL_FROM: Joi.string(),
+    AWS_REGION: Joi.string(),
+    ACCESS_KEY_ID: Joi.string(),
+    SECRET_KEY: Joi.string(),
+    AWS_BUCKET_NAME: Joi.string(),
+    FIREBASE_API_KEY: Joi.string(),
+    OPEN_API_KEY: Joi.string(),
   })
   .unknown();
 
@@ -36,9 +39,10 @@ module.exports = {
   env: envVars.NODE_ENV,
   port: envVars.PORT,
   mongoose: {
-    url: envVars.MONGODB_URL + (envVars.NODE_ENV === 'test' ? '-test' : ''),
+    // We use the URL from .env directly — works with mongodb+srv://
+    url: envVars.MONGODB_URL,
     options: {
-      useCreateIndex: true,
+      // modern connection options
       useNewUrlParser: true,
       useUnifiedTopology: true,
     },
@@ -68,9 +72,9 @@ module.exports = {
     bucketName: envVars.AWS_BUCKET_NAME,
   },
   firebase: {
-    apikey: envVars.FIREBASE_API_KEY
+    apikey: envVars.FIREBASE_API_KEY,
   },
-  environment:{
-    openApiKey: process.env.OPEN_API_KEY,
-  }
+  environment: {
+    openApiKey: envVars.OPEN_API_KEY,
+  },
 };

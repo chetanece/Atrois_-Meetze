@@ -9,11 +9,11 @@ const userSchema = mongoose.Schema(
     firstName: {
       type: String,
       trim: true,
-      required: true
+      required: true,
     },
     lastName: {
       type: String,
-      required: true
+      required: true,
     },
     email: {
       type: String,
@@ -37,24 +37,32 @@ const userSchema = mongoose.Schema(
     location: {
       type: String,
     },
+    isProfileVerified: {
+      type: Boolean,
+      default: false,
+    },
     ethnicity: {
       type: String,
     },
-    language: [{
-      type: String,
-      default: 'english'
-    }],
+    language: [
+      {
+        type: String,
+        default: 'english',
+      },
+    ],
     education: {
       type: String,
     },
     personality: [
       {
         type: String,
-      }
+      },
     ],
-    interests: [{
-      type: String,
-    }],
+    interests: [
+      {
+        type: String,
+      },
+    ],
     profession: {
       type: String,
     },

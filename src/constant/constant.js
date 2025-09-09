@@ -1,5 +1,4 @@
 const responseMessage = {
-  
   RESET_PASSWORD_MESSAGE: 'password reset successfully',
   OTP_SENT_MESSAGE: 'otp sent successfully',
   WRONG_CREDENTIAL_MESSAGE: 'Incorrect email or password',
@@ -13,10 +12,11 @@ const responseMessage = {
   EMAIL_ALREADY_TAKEN: 'Email already taken',
   PASSWORDS_MUST_MATCH: 'Both password should be same',
   PHONE_NUMBER_ALREADY_TAKEN: 'Phone number is already taken',
-  COMPANY_NOT_FOUND:'company not found'
+  COMPANY_NOT_FOUND: 'company not found',
 };
 
 const userTypes = {
-  USER: 'user'
+  USER: 'user',
+  ADMIN: 'admin',
 };
 module.exports = { responseMessage, userTypes };

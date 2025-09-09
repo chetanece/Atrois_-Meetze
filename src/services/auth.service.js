@@ -5,52 +5,38 @@ const Token = require('../models/token.model');
 const ApiError = require('../utils/ApiError');
 const { tokenTypes } = require('../config/tokens');
 const User = require('../models/user.model');
+const admin = require('../models/admin.model');
+const meeting = require('../models/meeting.model');
 const { responseMessage, userTypes } = require('../constant/constant');
+const { UserRecord } = require('firebase-admin/auth');
+const { isVerified } = require('../validations/auth.validation');
+const { successHandler } = require('../config/morgan');
 
 const register = async (userBody) => {
-  const { roleType, email, firstName, lastName, password, fcmToken, gender, dateOFBirth } = userBody;
-  console.log("userBody", userBody);
+  const { roleType, email, firstName, lastName, password, fcmToken } = userBody;
+  console.log('userBody', userBody);
 
-  const emailTakenInUser = await User.isEmailTaken(email);
+  const emailTakenInUser = await admin.isEmailTaken(email);
   if (emailTakenInUser) {
     throw new ApiError(httpStatus.BAD_REQUEST, `Email already registered as another user`);
   }
-  // const phoneTakenInUser = await User.isPhoneNumberTaken(phoneNumber);
+  // const phoneTakenInUser = await admin.isPhoneNumberTaken(phoneNumber);
   // if (phoneTakenInUser) {
   //   throw new ApiError(httpStatus.BAD_REQUEST, 'Phone number already taken');
   // }
   const userData = {
     ...userBody,
-    fcmToken
+    fcmToken,
   };
 
-  const newUser = await User.create(userData);
+  const newUser = await admin.create(userData);
   return newUser;
-};
-
-const registerSecondStep = async (req, userBody) => {
-  const { userId } = req.query;
-  console.log("userId", userId);
-  console.log("userBody", userBody);
-  const user = await User.findOne({ _id: userId });
-  console.log("User", user);
-
-  if (!user) {
-    throw new ApiError(httpStatus.BAD_REQUEST, 'User not found');
-  }
-  const updatedUser = await User.findByIdAndUpdate(
-    userId,
-    { $set: userBody },
-    { new: true }  
-  );
-  console.log("updatedBody", updatedUser);
-  return updatedUser;
 };
 
 const login = async (userBody) => {
   const { email, password, fcmToken } = userBody;
-  let user = await User.findOne({ email });
-  if (!user) {
+  let user = await admin.findOne({ email });
+  if (!UserRecord) {
     throw new ApiError(httpStatus.BAD_REQUEST, 'Invalid credentials');
   }
   if (!password) {
@@ -65,45 +51,46 @@ const login = async (userBody) => {
   return user;
 };
 
-const getUserByPhoneNumber = async (req) => {
-  const userExist = await User.findOne({
-    _id: req.user._id
-  })
-  if (!userExist) {
-    throw new Error('User does not exist');
-  }
-  const { phoneNumber } = req.query;
-  let user = await User.findOne({ phoneNumber: phoneNumber });
-  if (!user) {
-    user = await subAdmin.findOne({ phoneNumber: phoneNumber })
-  }
-  return user;
-};
+// const getUserByPhoneNumber = async (req) => {
+//   const userExist = await User.findOne({
+//     _id: req.user._id,
+//   });
+//   if (!userExist) {
+//     throw new Error('User does not exist');
+//   }
+//   const { phoneNumber } = req.query;
+//   let user = await User.findOne({ phoneNumber: phoneNumber });
+//   if (!user) {
+//     user = await subAdmin.findOne({ phoneNumber: phoneNumber });
+//   }
+//   return user;
+// };
 
-const getUsersById = async (req) => {
-  const userExist = await User.findOne({ _id: req.user._id });
-  if (!userExist) {
-    throw new Error('User does not exist');
-  }
-  const id = req.body.id;
-  if (!Array.isArray(id) || id.length === 0) {
-    throw new Error('Please provide a valid array of user IDs in the body.');
-  }
-  const usersFromUser = await User.find({ _id: { $in: id } });
-  const usersFromSubAdmin = await subAdmin.find({ _id: { $in: id } });
-  const allUsers = [...usersFromUser, ...usersFromSubAdmin];
+// const getUsersById = async (req) => {
+//   const userExist = await User.findOne({ _id: req.user._id });
+//   if (!userExist) {
+//     throw new Error('User does not exist');
+//   }
+//   const id = req.body.id;
+//   if (!Array.isArray(id) || id.length === 0) {
+//     throw new Error('Please provide a valid array of user IDs in the body.');
+//   }
+//   const usersFromUser = await User.find({ _id: { $in: id } });
+//   const usersFromSubAdmin = await subAdmin.find({ _id: { $in: id } });
+//   const allUsers = [...usersFromUser, ...usersFromSubAdmin];
 
-  return allUsers;
-};
+//   return allUsers;
+// };
 
 const logout = async (req) => {
   const { refreshToken, email } = req.body;
-  const user = await User.findOne({ email: req.body.email });
+  const user = await admin.findOne({ email: req.body.email });
+  console.log('isoifnodsf', user);
   if (!user) {
     throw new ApiError(httpStatus.NOT_FOUND, 'User not found');
   }
   const userId = user._id;
-  console.log("husdf", userId)
+  console.log('husdf', userId);
   const refreshTokenDoc = await Token.findOne({
     token: refreshToken,
     type: tokenTypes.REFRESH,
@@ -113,25 +100,25 @@ const logout = async (req) => {
     throw new ApiError(httpStatus.NOT_FOUND, responseMessage.NOT_FOUND);
   }
   await refreshTokenDoc.remove();
-  await User.findOneAndUpdate({ _id: userId }, { $set: { fcmToken: null } });
+  await admin.findOneAndUpdate({ _id: userId }, { $set: { fcmToken: null } });
   return {
-    message: 'User logged out successfully'
+    message: 'User logged out successfully',
   };
 };
 
-const refreshAuth = async (refreshToken) => {
-  try {
-    const refreshTokenDoc = await tokenService.verifyToken(refreshToken, tokenTypes.REFRESH);
-    const user = await userService.getUserById(refreshTokenDoc.user);
-    if (!user) {
-      throw new Error();
-    }
-    await refreshTokenDoc.remove();
-    return tokenService.generateAuthTokens(user);
-  } catch (error) {
-    throw new ApiError(httpStatus.UNAUTHORIZED, error.message);
-  }
-};
+// const refreshAuth = async (refreshToken) => {
+//   try {
+//     const refreshTokenDoc = await tokenService.verifyToken(refreshToken, tokenTypes.REFRESH);
+//     const user = await userService.getUserById(refreshTokenDoc.user);
+//     if (!user) {
+//       throw new Error();
+//     }
+//     await refreshTokenDoc.remove();
+//     return tokenService.generateAuthTokens(user);
+//   } catch (error) {
+//     throw new ApiError(httpStatus.UNAUTHORIZED, error.message);
+//   }
+// };
 
 const resetPassword = async (resetPasswordToken, userBody) => {
   try {
@@ -139,10 +126,7 @@ const resetPassword = async (resetPasswordToken, userBody) => {
     if (password !== confirmNewPassword) {
       throw new Error('Passwords do not match');
     }
-    const resetPasswordTokenDoc = await tokenService.verifyToken(
-      resetPasswordToken,
-      tokenTypes.RESET_PASSWORD
-    );
+    const resetPasswordTokenDoc = await tokenService.verifyToken(resetPasswordToken, tokenTypes.RESET_PASSWORD);
     console.log('Token Payload:', resetPasswordTokenDoc);
     const userType = resetPasswordTokenDoc.userType;
     const user = await checkUserById(resetPasswordTokenDoc.user, userType);
@@ -156,7 +140,6 @@ const resetPassword = async (resetPasswordToken, userBody) => {
     });
 
     console.log('Password reset successfully');
-
   } catch (error) {
     throw new ApiError(httpStatus.UNAUTHORIZED, error.message);
   }
@@ -165,7 +148,7 @@ const resetPassword = async (resetPasswordToken, userBody) => {
 const verifyEmail = async (verifyEmailToken) => {
   try {
     const verifyEmailTokenDoc = await tokenService.verifyToken(verifyEmailToken, tokenTypes.VERIFY_EMAIL);
-    const user = await userService.getUserById(verifyEmailTokenDoc.user);
+    const user = await userService.getUserById(verifyEmailTokenDoc.admin);
     if (!user) {
       throw new Error();
     }
@@ -206,8 +189,11 @@ const checkUserById = async (userId, role) => {
     case userTypes.USER:
       userData = await userService.getUserById(userId);
       break;
+    case userTypes.ADMIN:
+      userData = await admin.findById(userId);
+      break;
     default:
-      throw new Error("Invalid user type");
+      throw new Error('Invalid user type');
   }
   return userData;
 };
@@ -218,22 +204,86 @@ const updateUserById = async (userId, role, password) => {
     case userTypes.USER:
       userData = await userService.updateUserById(userId, password);
       break;
+    case userTypes.ADMIN:
+      userData = await admin.findByIdAndUpdate(userId, password, { new: true });
+      break;
     default:
-      throw new Error("Invalid user type");
+      throw new Error('Invalid user type');
   }
   return userData;
 };
 
+// const isIdVerified = async (req) => {
+//   const { userId } = req.query;
+
+//   if (!userId) {
+//     throw new ApiError(httpStatus.BAD_REQUEST, 'UserId is required');
+//   }
+
+//   const user = await User.findById(userId);
+
+//   if (!user) {
+//     throw new ApiError(httpStatus.NOT_FOUND, 'User not found');
+//   }
+
+//   // if (user.isProfileVerified === req.body.isProfileVerified) {
+//   //   throw new ApiError(httpStatus.BAD_REQUEST, 'User is already verified');
+//   // }
+
+//   const verified = await User.findByIdAndUpdate({ isProfileVerified: req.body.isProfileVerified }, { new: true });
+
+//   return verified;
+// };
+const isIdVerified = async (req) => {
+  const { userId } = req.query;
+
+  if (!userId) {
+    throw new ApiError(httpStatus.BAD_REQUEST, 'UserId is required');
+  }
+
+  const user = await User.findById(userId);
+
+  if (!user) {
+    throw new ApiError(httpStatus.NOT_FOUND, 'User not found');
+  }
+
+  // Optional check if the same value is already set
+  if (user.isProfileVerified === req.body.isProfileVerified) {
+    throw new ApiError(httpStatus.BAD_REQUEST, 'User is already Verified');
+  }
+
+  const verified = await User.findByIdAndUpdate(
+    userId, // <-- ID
+    { isProfileVerified: req.body.isProfileVerified }, // <-- update
+    { new: true } // <-- options
+  );
+
+  return verified;
+};
+
+const createMeeting = async (req) => {
+  const { userId, want, time, connectionUserId, where, date } = req.body;
+  const Meeting = await meeting.create({
+    userId: req.body.userId,
+    want: req.body.want,
+    time: req.body.time,
+    connectionUserId: req.body.connectionUserId,
+    where: req.body.where,
+    date: req.body.date,
+  });
+  return Meeting;
+};
+
 module.exports = {
   register,
-  registerSecondStep,
   login,
   logout,
-  refreshAuth,
+  // refreshAuth,
   resetPassword,
   verifyEmail,
   changePassword,
-  getUserByPhoneNumber,
-  getUsersById
-  
+  // getUserByPhoneNumber,
+  // getUsersById,
+  isIdVerified,
+  createMeeting,
 };
